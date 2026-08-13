@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.gitignore
+*.md
+.DS_Store
+.env*
+data/store.json
+npm-debug.log*
+.cursor
+.vscode
+coverage
