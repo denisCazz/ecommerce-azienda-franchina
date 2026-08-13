@@ -2,14 +2,15 @@
 
 import { useMemo, useState } from "react";
 import { ProductCard } from "@/components/ProductCard";
-import { categories, products, type Category } from "@/lib/products";
+import { categories, type Category, type Product } from "@/lib/products";
 
 type Props = {
+  products: Product[];
   initialCategoria?: string;
   initialLivello?: string;
 };
 
-export function ShopCatalog({ initialCategoria, initialLivello }: Props) {
+export function ShopCatalog({ products, initialCategoria, initialLivello }: Props) {
   const [categoria, setCategoria] = useState<Category | "tutti">(
     (categories.some((c) => c.id === initialCategoria)
       ? initialCategoria
@@ -24,7 +25,7 @@ export function ShopCatalog({ initialCategoria, initialLivello }: Props) {
         livello === "tutti" || (p.level !== null && String(p.level) === livello);
       return catOk && lvlOk;
     });
-  }, [categoria, livello]);
+  }, [categoria, livello, products]);
 
   return (
     <div>

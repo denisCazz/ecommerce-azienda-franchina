@@ -6,22 +6,16 @@ import { AddToCartButton } from "@/components/AddToCartButton";
 import { FeedingCalculator } from "@/components/FeedingCalculator";
 import { ProductCard } from "@/components/ProductCard";
 import { formatPerKg, formatPrice } from "@/lib/format";
-import {
-  categoryLabels,
-  getProduct,
-  getRelated,
-  products,
-} from "@/lib/products";
+import { categoryLabels } from "@/lib/products";
+import { getLiveCatalog, getLiveProduct } from "@/lib/store";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export async function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = await getLiveProduct(slug);
   if (!product) return { title: "Prodotto" };
   return {
     title: product.name,
@@ -45,9 +39,17 @@ const analysisRows = [
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = await getLiveProduct(slug);
   if (!product) notFound();
-  const related = getRelated(product);
+  const catalog = await getLiveCatalog();
+  const related = catalog
+    .filter((p) => p.slug !== product.slug)
+    .sort((a, b) => {
+      const cat = Number(b.category === product.category) - Number(a.category === product.category);
+      if (cat !== 0) return cat;
+      return Number(b.level === product.level) - Number(a.level === product.level);
+    })
+    .slice(0, 3);
 
   return (
     <div className="pt-28">
@@ -75,9 +77,17 @@ export default async function ProductPage({ params }: Props) {
               sacco {product.weightKg} kg · {formatPerKg(product.priceCents, product.weightKg)}
             </span>
           </p>
-          <p className="mt-2 text-xs text-muted">IVA inclusa · Demo e-commerce</p>
+          <p className="mt-2 text-xs text-muted">
+            IVA inclusa · {product.stock > 0 ? `${product.stock} sacchi disponibili` : "Esaurito"}
+          </p>
 
-          <AddToCartButton slug={product.slug} className="mt-8" />
+          {product.stock > 0 ? (
+            <AddToCartButton slug={product.slug} className="mt-8" />
+          ) : (
+            <p className="mt-8 border border-line px-4 py-3 text-sm text-muted">
+              Prodotto al momento non disponibile.
+            </p>
+          )}
 
           <p className="mt-8 leading-relaxed text-muted">{product.description}</p>
 

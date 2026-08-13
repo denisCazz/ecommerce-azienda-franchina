@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ShopCatalog } from "@/components/ShopCatalog";
+import { getLiveCatalog } from "@/lib/store";
 
 export const metadata: Metadata = {
   title: "Negozio",
@@ -7,12 +8,15 @@ export const metadata: Metadata = {
     "Catalogo mangimi Franchina: quotidiano, sport, riproduzione, mash e cereali di Carmagnola.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function ShopPage({
   searchParams,
 }: {
   searchParams: Promise<{ categoria?: string; livello?: string }>;
 }) {
   const params = await searchParams;
+  const catalog = await getLiveCatalog();
 
   return (
     <div className="pt-28">
@@ -27,6 +31,7 @@ export default async function ShopPage({
         </p>
         <div className="mt-10">
           <ShopCatalog
+            products={catalog}
             initialCategoria={params.categoria}
             initialLivello={params.livello}
           />

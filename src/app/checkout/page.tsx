@@ -17,26 +17,42 @@ export default function CheckoutPage() {
   const shipping = method === "ship" && subtotalCents < FREE_SHIPPING ? 2400 : 0;
   const total = subtotalCents + shipping;
 
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (lines.length === 0) return;
     setSubmitting(true);
     const data = new FormData(e.currentTarget);
-    const orderId = `FR-${Date.now().toString(36).toUpperCase()}`;
-    const order = {
-      id: orderId,
-      name: String(data.get("name")),
-      email: String(data.get("email")),
-      phone: String(data.get("phone")),
-      method,
-      total,
-      items: lines.map((l) => ({
-        slug: l.product.slug,
-        name: l.product.name,
-        qty: l.qty,
-      })),
-    };
-    sessionStorage.setItem("franchina-order", JSON.stringify(order));
+    const response = await fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: data.get("name"),
+        email: data.get("email"),
+        phone: data.get("phone"),
+        address: data.get("address"),
+        method,
+        items: lines.map((l) => ({ slug: l.product.slug, qty: l.qty })),
+      }),
+    });
+    const payload = (await response.json().catch(() => null)) as {
+      order?: { id: string; name: string; email: string; method: string; totalCents: number };
+      error?: string;
+    } | null;
+    if (!response.ok || !payload?.order) {
+      setSubmitting(false);
+      window.alert(payload?.error ?? "Ordine non riuscito");
+      return;
+    }
+    sessionStorage.setItem(
+      "franchina-order",
+      JSON.stringify({
+        id: payload.order.id,
+        name: payload.order.name,
+        email: payload.order.email,
+        method: payload.order.method,
+        total: payload.order.totalCents,
+      }),
+    );
     clear();
     router.push("/checkout/conferma");
   }

@@ -2,7 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { ProductCard } from "@/components/ProductCard";
 import { company } from "@/lib/company";
-import { energyLevels, getFeatured, products } from "@/lib/products";
+import { energyLevels } from "@/lib/products";
+import { getLiveCatalog } from "@/lib/store";
+
+export const dynamic = "force-dynamic";
 
 const pillars = [
   {
@@ -19,8 +22,9 @@ const pillars = [
   },
 ];
 
-export default function HomePage() {
-  const featured = getFeatured();
+export default async function HomePage() {
+  const catalog = await getLiveCatalog();
+  const featured = catalog.filter((p) => p.featured);
 
   return (
     <>
@@ -166,7 +170,7 @@ export default function HomePage() {
               peso ettolitrico, pulizia, tracciabilità di lotto.
             </p>
             <p className="mt-4 text-ivory/75 leading-relaxed">
-              {products.length} referenze, pensate per scuderie che oggi comprano
+              {catalog.length} referenze, pensate per scuderie che oggi comprano
               Cavalor, Pavo o St. Hippolyt e vogliono lo stesso rigor scientifico
               — con i cereali del Piemonte.
             </p>

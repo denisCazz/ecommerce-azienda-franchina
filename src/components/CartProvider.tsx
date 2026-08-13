@@ -33,6 +33,7 @@ const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
+  const [catalog, setCatalog] = useState<Product[]>(products);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -43,6 +44,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       /* ignore */
     }
     setHydrated(true);
+    void fetch("/api/catalog")
+      .then((r) => r.json())
+      .then((data: { products?: Product[] }) => {
+        if (data.products?.length) setCatalog(data.products);
+      })
+      .catch(() => {
+        /* keep static catalog */
+      });
   }, []);
 
   useEffect(() => {
@@ -78,7 +87,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(() => {
     const lines = items
       .map((item) => {
-        const product = products.find((p) => p.slug === item.slug);
+        const product = catalog.find((p) => p.slug === item.slug);
         if (!product) return null;
         return {
           product,
@@ -99,7 +108,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       hydrated,
       lines,
     };
-  }, [items, add, setQty, remove, clear, hydrated]);
+  }, [items, catalog, add, setQty, remove, clear, hydrated]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

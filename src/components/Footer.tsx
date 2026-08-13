@@ -60,7 +60,12 @@ export function Footer() {
       <div className="border-t border-ivory/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-6 text-xs text-ivory/45 sm:flex-row sm:justify-between lg:px-8">
           <p>© {new Date().getFullYear()} {company.legalName}. Demo e-commerce.</p>
-          <p>Prezzi IVA inclusa · Ritiro in azienda o consegna in Italia</p>
+          <p>
+            Prezzi IVA inclusa · Ritiro in azienda o consegna in Italia ·{" "}
+            <Link href="/admin/login" className="hover:text-ivory/70">
+              Area riservata
+            </Link>
+          </p>
         </div>
       </div>
     </footer>
