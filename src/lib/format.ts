@@ -1,0 +1,10 @@
+export function formatPrice(cents: number) {
+  return new Intl.NumberFormat("it-IT", {
+    style: "currency",
+    currency: "EUR",
+  }).format(cents / 100);
+}
+
+export function formatPerKg(cents: number, kg: number) {
+  return `${formatPrice(Math.round(cents / kg))}/kg`;
+}

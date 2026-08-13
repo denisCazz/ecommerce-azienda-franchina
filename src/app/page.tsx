@@ -1,69 +1,184 @@
 import Image from "next/image";
+import Link from "next/link";
+import { ProductCard } from "@/components/ProductCard";
+import { company } from "@/lib/company";
+import { energyLevels, getFeatured, products } from "@/lib/products";
 
-export default function Home() {
+const pillars = [
+  {
+    title: "Cereali nostri",
+    text: "Coltivati, mappati e stoccati a Carmagnola. Non compriamo “qualcosa di simile”: partiamo dal chicco.",
+  },
+  {
+    title: "Azienda 4.0",
+    text: "Semine di precisione, irrigazione misurata, oltre 11 anni di energia da fonti rinnovabili.",
+  },
+  {
+    title: "Nutrizione da élite",
+    text: "Cereali soffiato-estrusi, pre/pro/postbiotici, chelati: lo stesso standard di Cavalor, Pavo, St. Hippolyt.",
+  },
+];
+
+export default function HomePage() {
+  const featured = getFeatured();
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
+    <>
+      <section className="relative min-h-[100svh] overflow-hidden bg-deep">
         <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
+          src="/images/hero-horse.png"
+          alt="Cavallo sportivo nei campi di Carmagnola"
+          fill
           priority
+          className="object-cover object-[center_30%]"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+        <div className="absolute inset-0 bg-gradient-to-t from-deep via-deep/45 to-deep/20" />
+        <div className="relative mx-auto flex min-h-[100svh] max-w-7xl flex-col justify-end px-5 pb-20 pt-32 lg:px-8">
+          <p className="text-[11px] tracking-[0.42em] uppercase text-gold">
+            Carmagnola · Piemonte · Filiera corta
           </p>
+          <h1 className="font-serif mt-4 max-w-4xl text-5xl leading-[0.95] text-ivory sm:text-7xl lg:text-8xl">
+            Nutrizione da campioni.
+            <span className="block text-gold">Cereali nati qui.</span>
+          </h1>
+          <p className="mt-6 max-w-xl text-base leading-relaxed text-ivory/80 sm:text-lg">
+            {company.legalName} porta in scuderia mangimi per cavalli al livello
+            dei grandi marchi europei, con una differenza: coltiviamo e stocchiamo
+            noi ogni chicco.
+          </p>
+          <div className="mt-10 flex flex-wrap gap-4">
+            <Link
+              href="/negozio"
+              className="bg-wheat px-8 py-3.5 text-[11px] tracking-[0.24em] uppercase text-deep hover:bg-gold"
+            >
+              Scopri il catalogo
+            </Link>
+            <Link
+              href="/nutrizione"
+              className="border border-ivory/40 px-8 py-3.5 text-[11px] tracking-[0.24em] uppercase text-ivory hover:border-gold hover:text-gold"
+            >
+              Trova il livello
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      </section>
+
+      <section className="border-b border-line bg-ivory">
+        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-16 lg:grid-cols-3 lg:px-8">
+          {pillars.map((p) => (
+            <div key={p.title}>
+              <p className="text-[11px] tracking-[0.28em] uppercase text-wheat">
+                {p.title}
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-muted">{p.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div>
+            <p className="text-[11px] tracking-[0.28em] uppercase text-wheat">
+              Linea sport
+            </p>
+            <h2 className="font-serif mt-2 text-4xl text-forest sm:text-5xl">
+              I cinque livelli
+            </h2>
+            <p className="mt-3 max-w-xl text-muted">
+              Lo stesso principio dei cataloghi Cavalor e Pavo: non un mangime
+              “per tutti”, ma una scala di energia da pensione a CSI.
+            </p>
+          </div>
+          <Link
+            href="/nutrizione"
+            className="text-[11px] tracking-[0.22em] uppercase text-forest underline decoration-wheat underline-offset-4"
           >
+            Guida alla razione
+          </Link>
+        </div>
+        <div className="mt-12 grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-5">
+          {energyLevels.map((level) => (
+            <Link
+              key={level.level}
+              href={`/negozio?livello=${level.level}`}
+              className="bg-ivory p-6 transition hover:bg-cream"
+            >
+              <p className="text-[10px] tracking-[0.3em] uppercase text-wheat">
+                Livello {level.level}
+              </p>
+              <h3 className="font-serif mt-3 text-2xl text-forest">
+                {level.title}
+              </h3>
+              <p className="mt-1 text-xs uppercase tracking-widest text-muted">
+                {level.work}
+              </p>
+              <p className="mt-4 text-sm leading-relaxed text-muted">
+                {level.description}
+              </p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="bg-cream/50 py-20">
+        <div className="mx-auto max-w-7xl px-5 lg:px-8">
+          <div className="flex items-end justify-between gap-4">
+            <h2 className="font-serif text-4xl text-forest sm:text-5xl">
+              In evidenza
+            </h2>
+            <Link
+              href="/negozio"
+              className="text-[11px] tracking-[0.22em] uppercase text-forest underline decoration-wheat underline-offset-4"
+            >
+              Tutto il catalogo
+            </Link>
+          </div>
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {featured.slice(0, 6).map((product) => (
+              <ProductCard key={product.slug} product={product} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="relative overflow-hidden bg-deep">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-24 lg:grid-cols-2 lg:px-8">
+          <div className="relative aspect-[4/3]">
             <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+              src="/images/farm-fields.png"
+              alt="Campi e silos Franchina a Carmagnola"
+              fill
+              className="object-cover"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
+          <div>
+            <p className="text-[11px] tracking-[0.28em] uppercase text-gold">
+              L’azienda
+            </p>
+            <h2 className="font-serif mt-3 text-4xl text-ivory sm:text-5xl">
+              Dal silo al box, senza intermediari di qualità.
+            </h2>
+            <p className="mt-6 text-ivory/75 leading-relaxed">
+              Leader nello stoccaggio cereali del Nord Italia, meccanizzazione di
+              precisione, mappatura dei fondi, irrigazione misurata. I mangimi
+              Franchina nascono da questa ossessione per il chicco: umidità,
+              peso ettolitrico, pulizia, tracciabilità di lotto.
+            </p>
+            <p className="mt-4 text-ivory/75 leading-relaxed">
+              {products.length} referenze, pensate per scuderie che oggi comprano
+              Cavalor, Pavo o St. Hippolyt e vogliono lo stesso rigor scientifico
+              — con i cereali del Piemonte.
+            </p>
+            <Link
+              href="/azienda"
+              className="mt-8 inline-block border border-gold/50 px-8 py-3.5 text-[11px] tracking-[0.24em] uppercase text-gold hover:bg-gold hover:text-deep"
+            >
+              Visita Carmagnola
+            </Link>
+          </div>
         </div>
-      </main>
-    </div>
+      </section>
+    </>
   );
 }
