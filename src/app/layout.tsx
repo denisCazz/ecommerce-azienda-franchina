@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Cormorant_Garamond, Outfit } from "next/font/google";
 import { StoreShell } from "@/components/StoreShell";
 import "./globals.css";
@@ -32,6 +33,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-ivory text-ink">
         <StoreShell>{children}</StoreShell>
       </body>
+      <Script
+        src="https://umami.bitora.it/script.js"
+        data-website-id="301896cc-e946-4f65-882f-315348168d6d"
+        data-domains="shopfranchina.bitora.it"
+        strategy="afterInteractive"
+      />
     </html>
   );
 }
