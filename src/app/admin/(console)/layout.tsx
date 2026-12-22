@@ -1,9 +1,11 @@
 import { AdminShell } from "@/components/admin/AdminShell";
+import { requirePage } from "@/lib/admin-guard";
 
-export default function AdminConsoleLayout({
+export default async function AdminConsoleLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <AdminShell>{children}</AdminShell>;
+  const ruolo = await requirePage();
+  return <AdminShell ruolo={ruolo}>{children}</AdminShell>;
 }

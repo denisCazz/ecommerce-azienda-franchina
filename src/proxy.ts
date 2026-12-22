@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE, isValidSession } from "@/lib/admin-auth";
+import { ADMIN_COOKIE, ruoloSessione } from "@/lib/admin-auth";
 
-export async function middleware(request: NextRequest) {
+// Primo filtro. Il ruolo si controlla di nuovo in ogni pagina e API (lib/admin-guard.ts).
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isLogin = pathname === "/admin/login";
   const isLoginApi = pathname === "/api/admin/login";
@@ -9,7 +10,7 @@ export async function middleware(request: NextRequest) {
   if (isLoginApi) return NextResponse.next();
 
   const token = request.cookies.get(ADMIN_COOKIE)?.value;
-  const ok = await isValidSession(token);
+  const ok = ruoloSessione(token);
 
   if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
     if (!ok && !isLogin) {

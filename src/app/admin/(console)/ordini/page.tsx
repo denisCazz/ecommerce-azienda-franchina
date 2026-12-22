@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requirePage } from "@/lib/admin-guard";
 import { OrdersTable } from "@/components/admin/OrdersTable";
 import { readStore } from "@/lib/store";
 
@@ -6,6 +7,7 @@ export const metadata: Metadata = { title: "Ordini admin" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminOrdersPage() {
+  await requirePage();
   const store = await readStore();
 
   return (

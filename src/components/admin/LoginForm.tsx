@@ -40,7 +40,6 @@ export function LoginForm() {
         <input
           name="username"
           autoComplete="username"
-          defaultValue="admin"
           className="mt-1 w-full border border-ivory/15 bg-deep px-3 py-3 text-ivory outline-none focus:border-gold"
         />
       </label>
@@ -61,10 +60,6 @@ export function LoginForm() {
       >
         {loading ? "Accesso…" : "Entra"}
       </button>
-      <p className="text-center text-xs text-ivory/40">
-        Demo: utente <span className="text-ivory/70">admin</span> · password{" "}
-        <span className="text-ivory/70">admin123</span>
-      </p>
     </form>
   );
 }

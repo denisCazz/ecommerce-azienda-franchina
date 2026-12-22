@@ -1,14 +1,19 @@
 import { NextResponse } from "next/server";
+import { negato } from "@/lib/admin-guard";
 import { readStore, updateOrderStatus } from "@/lib/store";
 import type { OrderStatus } from "@/lib/store-types";
 import { ORDER_STATUSES } from "@/lib/store-types";
 
 export async function GET() {
+  const errore = await negato();
+  if (errore) return errore;
   const store = await readStore();
   return NextResponse.json({ orders: store.orders });
 }
 
 export async function PATCH(request: Request) {
+  const errore = await negato();
+  if (errore) return errore;
   const body = (await request.json().catch(() => null)) as {
     id?: string;
     status?: OrderStatus;

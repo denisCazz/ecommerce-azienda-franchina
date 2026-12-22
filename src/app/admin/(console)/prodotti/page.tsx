@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requirePage } from "@/lib/admin-guard";
 import { ProductsTable } from "@/components/admin/ProductsTable";
 import { getLiveCatalog } from "@/lib/store";
 
@@ -6,6 +7,7 @@ export const metadata: Metadata = { title: "Prodotti admin" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminProductsPage() {
+  await requirePage("admin");
   const products = await getLiveCatalog({ includeHidden: true });
 
   return (
