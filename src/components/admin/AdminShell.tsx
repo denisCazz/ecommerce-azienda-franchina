@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import type { Ruolo } from "@/lib/admin-auth";
 import { usePathname, useRouter } from "next/navigation";
 
-const links = [
-  { href: "/admin", label: "Dashboard" },
-  { href: "/admin/prodotti", label: "Prodotti" },
-  { href: "/admin/ordini", label: "Ordini" },
+const LINKS = [
+  { href: "/admin", label: "Dashboard", soloAdmin: true },
+  { href: "/admin/prodotti", label: "Prodotti", soloAdmin: true },
+  { href: "/admin/ordini", label: "Ordini", soloAdmin: false },
 ];
 
-export function AdminShell({ children }: { children: React.ReactNode }) {
+export function AdminShell({ ruolo, children }: { ruolo: Ruolo; children: React.ReactNode }) {
+  const links = LINKS.filter((link) => ruolo === "admin" || !link.soloAdmin);
   const pathname = usePathname();
   const router = useRouter();
 

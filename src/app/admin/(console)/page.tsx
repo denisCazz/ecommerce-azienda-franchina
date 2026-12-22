@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requirePage } from "@/lib/admin-guard";
 import Link from "next/link";
 import { getLiveCatalog, readStore } from "@/lib/store";
 import { formatPrice } from "@/lib/format";
@@ -17,6 +18,7 @@ function formatDate(iso: string) {
 }
 
 export default async function AdminDashboardPage() {
+  await requirePage("admin");
   const [catalog, store] = await Promise.all([
     getLiveCatalog({ includeHidden: true }),
     readStore(),

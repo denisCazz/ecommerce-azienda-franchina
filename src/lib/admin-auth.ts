@@ -1,55 +1,64 @@
-const COOKIE = "franchina_admin";
-const SECRET = process.env.ADMIN_SECRET ?? "franchina-demo-admin-secret";
-const USER = process.env.ADMIN_USER ?? "admin";
-const PASSWORD = process.env.ADMIN_PASSWORD ?? "admin123";
+import { createHash, createHmac, timingSafeEqual } from "crypto";
+
+export type Ruolo = "admin" | "operatore";
+
+export const ADMIN_COOKIE = "franchina_admin";
 const MAX_AGE = 60 * 60 * 24 * 7;
 
-function toHex(buffer: ArrayBuffer) {
-  return [...new Uint8Array(buffer)]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+// Nessun valore di riserva: senza queste variabili l'area riservata resta chiusa.
+// L'operatore è facoltativo e gestisce solo gli ordini.
+function account() {
+  return [
+    { ruolo: "admin" as const, utente: process.env.ADMIN_USER || "admin", password: process.env.ADMIN_PASSWORD },
+    {
+      ruolo: "operatore" as const,
+      utente: process.env.OPERATORE_USER || "operatore",
+      password: process.env.OPERATORE_PASSWORD,
+    },
+  ];
 }
 
-async function sign(payload: string) {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(SECRET),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
+export function accessoConfigurato() {
+  return Boolean(process.env.ADMIN_PASSWORD && process.env.ADMIN_SECRET);
+}
+
+function uguali(a: string, b: string) {
+  const digest = (v: string) => createHash("sha256").update(v).digest();
+  return timingSafeEqual(digest(a), digest(b));
+}
+
+// La password entra nella firma: cambiandola si chiudono le sessioni aperte.
+function firma(payload: string, ruolo: Ruolo) {
+  const password = account().find((a) => a.ruolo === ruolo)?.password;
+  if (!process.env.ADMIN_SECRET || !password) return null;
+  return createHmac("sha256", process.env.ADMIN_SECRET).update(`${payload}|${password}`).digest("hex");
+}
+
+export function checkCredentials(utente: string, password: string): Ruolo | null {
+  if (!accessoConfigurato()) return null;
+  const trovato = account().find(
+    (a) => a.password && uguali(utente.trim().toLowerCase(), a.utente.toLowerCase()) && uguali(password, a.password),
   );
-  const sig = await crypto.subtle.sign(
-    "HMAC",
-    key,
-    new TextEncoder().encode(payload),
-  );
-  return toHex(sig);
+  return trovato?.ruolo ?? null;
 }
 
-export function checkCredentials(username: string, password: string) {
-  return username === USER && password === PASSWORD;
+export function createSessionToken(ruolo: Ruolo) {
+  const payload = `${ruolo}.${Date.now() + MAX_AGE * 1000}`;
+  return `${payload}.${firma(payload, ruolo)}`;
 }
 
-export async function createSessionToken() {
-  const exp = Date.now() + MAX_AGE * 1000;
-  const payload = String(exp);
-  const sig = await sign(payload);
-  return `${payload}.${sig}`;
-}
-
-export async function isValidSession(token: string | undefined | null) {
-  if (!token) return false;
-  const [payload, sig] = token.split(".");
-  if (!payload || !sig) return false;
-  const exp = Number(payload);
-  if (!Number.isFinite(exp) || exp < Date.now()) return false;
-  const expected = await sign(payload);
-  return expected === sig;
+/** Il ruolo della sessione, o null se manca, è scaduta o non è valida. */
+export function ruoloSessione(token: string | undefined | null): Ruolo | null {
+  const [ruolo, exp, sig] = (token ?? "").split(".");
+  if ((ruolo !== "admin" && ruolo !== "operatore") || !sig) return null;
+  const attesa = firma(`${ruolo}.${exp}`, ruolo);
+  if (!attesa || !uguali(sig, attesa)) return null;
+  return Number(exp) > Date.now() ? ruolo : null;
 }
 
 export function sessionCookie(token: string) {
   return {
-    name: COOKIE,
+    name: ADMIN_COOKIE,
     value: token,
     httpOnly: true,
     sameSite: "lax" as const,
@@ -60,14 +69,5 @@ export function sessionCookie(token: string) {
 }
 
 export function clearSessionCookie() {
-  return {
-    name: COOKIE,
-    value: "",
-    httpOnly: true,
-    sameSite: "lax" as const,
-    path: "/",
-    maxAge: 0,
-  };
+  return { ...sessionCookie(""), maxAge: 0 };
 }
-
-export { COOKIE as ADMIN_COOKIE };

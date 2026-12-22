@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requirePage } from "@/lib/admin-guard";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OrderStatusForm } from "@/components/admin/OrderStatusForm";
@@ -22,6 +23,7 @@ function formatDate(iso: string) {
 }
 
 export default async function AdminOrderDetailPage({ params }: Props) {
+  await requirePage();
   const { id } = await params;
   const store = await readStore();
   const order = store.orders.find((o) => o.id === id);

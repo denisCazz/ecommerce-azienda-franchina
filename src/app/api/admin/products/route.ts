@@ -1,13 +1,18 @@
 import { NextResponse } from "next/server";
+import { negato } from "@/lib/admin-guard";
 import { getLiveCatalog, updateProduct } from "@/lib/store";
 import { products } from "@/lib/products";
 
 export async function GET() {
+  const errore = await negato("admin");
+  if (errore) return errore;
   const catalog = await getLiveCatalog({ includeHidden: true });
   return NextResponse.json({ products: catalog });
 }
 
 export async function PATCH(request: Request) {
+  const errore = await negato("admin");
+  if (errore) return errore;
   const body = (await request.json().catch(() => null)) as {
     slug?: string;
     priceCents?: number;
