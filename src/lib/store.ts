@@ -1,6 +1,6 @@
 import "server-only";
 
-import { mkdir, readFile, writeFile } from "fs/promises";
+import { mkdir, readFile, rename, writeFile } from "fs/promises";
 import path from "path";
 import { products, type Product } from "@/lib/products";
 import type { LiveProduct, Order, ProductOverride, StoreData } from "@/lib/store-types";
@@ -19,89 +19,44 @@ const defaultProducts: Record<string, ProductOverride> = Object.fromEntries(
   ]),
 );
 
-const seedOrders: Order[] = [
-  {
-    id: "FR-8K2M9Q",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 26).toISOString(),
-    name: "Giulia Ferrero",
-    email: "giulia.ferrero@scuderiaalto.it",
-    phone: "333 120 4481",
-    address: "Via delle Scuderie 14, 10024 Moncalieri TO",
-    method: "ship",
-    items: [
-      { slug: "prestazione", name: "Franchina Prestazione", qty: 8, priceCents: 4490 },
-      { slug: "mash-recupero", name: "Franchina Mash Recupero", qty: 4, priceCents: 2790 },
-    ],
-    subtotalCents: 47080,
-    shippingCents: 0,
-    totalCents: 47080,
-    status: "preparazione",
-  },
-  {
-    id: "FR-3P1C7A",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 8).toISOString(),
-    name: "Marco Allasia",
-    email: "marco.allasia@gmail.com",
-    phone: "347 889 1022",
-    method: "pickup",
-    items: [
-      { slug: "equilibrio", name: "Franchina Equilibrio", qty: 2, priceCents: 2990 },
-      { slug: "avena-nera", name: "Avena Nera Carmagnola", qty: 3, priceCents: 1690 },
-    ],
-    subtotalCents: 11050,
-    shippingCents: 0,
-    totalCents: 11050,
-    status: "nuovo",
-  },
-  {
-    id: "FR-9D4T2L",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 72).toISOString(),
-    name: "Scuderia La Divisa",
-    email: "ordini@ladivisa.it",
-    phone: "011 971 2201",
-    address: "Strada Poirino 8, 10022 Carmagnola TO",
-    method: "ship",
-    items: [
-      { slug: "sport-mix", name: "Franchina Sport Mix", qty: 12, priceCents: 3590 },
-      { slug: "fibre-campo", name: "Franchina Fibre Campo", qty: 6, priceCents: 3290 },
-    ],
-    subtotalCents: 62820,
-    shippingCents: 0,
-    totalCents: 62820,
-    status: "spedito",
-  },
-];
+// Le modifiche passano una alla volta: due ordini insieme leggerebbero lo stesso file e uno dei due sparirebbe.
+// Vale per un solo processo, com'è oggi il deploy.
+const globalForStore = globalThis as unknown as { storeQueue?: Promise<unknown> };
 
-function emptyStore(): StoreData {
-  return { products: defaultProducts, orders: seedOrders };
+function exclusive<T>(work: () => Promise<T>): Promise<T> {
+  const run = (globalForStore.storeQueue ?? Promise.resolve()).then(work, work);
+  globalForStore.storeQueue = run.catch(() => {});
+  return run;
 }
 
-async function ensureStore() {
-  await mkdir(path.dirname(STORE_PATH), { recursive: true });
-  try {
-    await readFile(STORE_PATH, "utf8");
-  } catch {
-    await writeFile(STORE_PATH, JSON.stringify(emptyStore(), null, 2), "utf8");
-  }
-}
-
+// Solo un file che non c'è ancora vale "negozio vuoto". Uno illeggibile deve fermare tutto:
+// ripartire da zero cancellerebbe gli ordini alla prima scrittura.
 export async function readStore(): Promise<StoreData> {
-  await ensureStore();
-  const raw = await readFile(STORE_PATH, "utf8");
+  let raw: string;
   try {
-    const parsed = JSON.parse(raw) as StoreData;
-    return {
-      products: { ...defaultProducts, ...parsed.products },
-      orders: parsed.orders ?? [],
-    };
-  } catch {
-    return emptyStore();
+    raw = await readFile(STORE_PATH, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return { products: { ...defaultProducts }, orders: [] };
   }
+  let parsed: StoreData;
+  try {
+    parsed = JSON.parse(raw) as StoreData;
+  } catch {
+    throw new Error(`Archivio del negozio illeggibile: ${STORE_PATH}`);
+  }
+  return {
+    products: { ...defaultProducts, ...parsed.products },
+    orders: parsed.orders ?? [],
+  };
 }
 
-export async function writeStore(data: StoreData) {
+// Scrive a parte e poi sostituisce: chi legge non trova mai un file a metà.
+async function writeStore(data: StoreData) {
   await mkdir(path.dirname(STORE_PATH), { recursive: true });
-  await writeFile(STORE_PATH, JSON.stringify(data, null, 2), "utf8");
+  const tmp = `${STORE_PATH}.tmp`;
+  await writeFile(tmp, JSON.stringify(data, null, 2), "utf8");
+  await rename(tmp, STORE_PATH);
 }
 
 export function mergeProduct(product: Product, override?: ProductOverride): LiveProduct {
@@ -127,29 +82,37 @@ export async function getLiveProduct(slug: string, options?: { includeHidden?: b
 }
 
 export async function updateProduct(slug: string, patch: ProductOverride) {
-  const store = await readStore();
-  store.products[slug] = { ...store.products[slug], ...patch };
-  await writeStore(store);
-  return store.products[slug];
+  return exclusive(async () => {
+    const store = await readStore();
+    store.products[slug] = { ...store.products[slug], ...patch };
+    await writeStore(store);
+    return store.products[slug];
+  });
 }
 
+// Torna null se nel frattempo la scorta è finita.
 export async function addOrder(order: Order) {
-  const store = await readStore();
-  store.orders.unshift(order);
-  for (const item of order.items) {
-    const current = store.products[item.slug] ?? {};
-    const stock = Math.max(0, (current.stock ?? 36) - item.qty);
-    store.products[item.slug] = { ...current, stock };
-  }
-  await writeStore(store);
-  return order;
+  return exclusive(async () => {
+    const store = await readStore();
+    for (const item of order.items) {
+      const current = store.products[item.slug] ?? {};
+      const stock = (current.stock ?? 36) - item.qty;
+      if (stock < 0) return null;
+      store.products[item.slug] = { ...current, stock };
+    }
+    store.orders.unshift(order);
+    await writeStore(store);
+    return order;
+  });
 }
 
 export async function updateOrderStatus(id: string, status: Order["status"]) {
-  const store = await readStore();
-  const order = store.orders.find((o) => o.id === id);
-  if (!order) return null;
-  order.status = status;
-  await writeStore(store);
-  return order;
+  return exclusive(async () => {
+    const store = await readStore();
+    const order = store.orders.find((o) => o.id === id);
+    if (!order) return null;
+    order.status = status;
+    await writeStore(store);
+    return order;
+  });
 }

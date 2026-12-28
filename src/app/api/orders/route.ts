@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { addOrder, getLiveCatalog } from "@/lib/store";
 import type { Order } from "@/lib/store-types";
@@ -15,24 +16,33 @@ export async function POST(request: Request) {
     items?: { slug: string; qty: number }[];
   } | null;
 
-  if (!body?.name || !body.email || !body.phone || !body.items?.length) {
+  const testo = (v: unknown) => typeof v === "string" && v.trim() !== "";
+  if (!body || !testo(body.name) || !testo(body.email) || !testo(body.phone) || !Array.isArray(body.items) || !body.items.length) {
     return NextResponse.json({ error: "Dati ordine incompleti" }, { status: 400 });
   }
 
   const method = body.method === "ship" ? "ship" : "pickup";
-  if (method === "ship" && !body.address?.trim()) {
+  if (method === "ship" && !testo(body.address)) {
     return NextResponse.json({ error: "Indirizzo richiesto" }, { status: 400 });
+  }
+
+  // Lo stesso prodotto su più righe conta come una riga sola, anche per la scorta
+  const quantities = new Map<string, number>();
+  for (const item of body.items) {
+    if (!item || typeof item.slug !== "string" || !Number.isInteger(item.qty) || item.qty < 1) {
+      return NextResponse.json({ error: "Quantità non valida" }, { status: 400 });
+    }
+    quantities.set(item.slug, (quantities.get(item.slug) ?? 0) + item.qty);
   }
 
   const catalog = await getLiveCatalog();
   const lines: Order["items"] = [];
 
-  for (const item of body.items) {
-    const product = catalog.find((p) => p.slug === item.slug);
-    const qty = Math.round(item.qty);
-    if (!product || qty < 1) {
+  for (const [slug, qty] of quantities) {
+    const product = catalog.find((p) => p.slug === slug);
+    if (!product) {
       return NextResponse.json(
-        { error: `Prodotto non disponibile: ${item.slug}` },
+        { error: `Prodotto non disponibile: ${slug}` },
         { status: 400 },
       );
     }
@@ -55,12 +65,13 @@ export async function POST(request: Request) {
     method === "ship" && subtotalCents < FREE_SHIPPING ? SHIPPING_CENTS : 0;
 
   const order: Order = {
-    id: `FR-${Date.now().toString(36).toUpperCase()}`,
+    // La parte casuale distingue due ordini arrivati nello stesso millisecondo
+    id: `FR-${Date.now().toString(36).toUpperCase()}${randomBytes(2).toString("hex").toUpperCase()}`,
     createdAt: new Date().toISOString(),
-    name: body.name.trim(),
-    email: body.email.trim(),
-    phone: body.phone.trim(),
-    address: body.address?.trim() || undefined,
+    name: body.name!.trim(),
+    email: body.email!.trim(),
+    phone: body.phone!.trim(),
+    address: testo(body.address) ? body.address!.trim() : undefined,
     method,
     items: lines,
     subtotalCents,
@@ -69,6 +80,8 @@ export async function POST(request: Request) {
     status: "nuovo",
   };
 
-  await addOrder(order);
+  if (!(await addOrder(order))) {
+    return NextResponse.json({ error: "Scorta insufficiente, controlla il carrello" }, { status: 409 });
+  }
   return NextResponse.json({ order });
 }

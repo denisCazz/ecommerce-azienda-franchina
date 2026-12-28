@@ -40,7 +40,7 @@ export default function ConfirmationPage() {
               : " La spedizione parte dai silos di Carmagnola."}
           </p>
           <p className="mt-2 text-sm text-muted">
-            Totale {formatPrice(order.total)} · conferma a {order.email}
+            Totale {formatPrice(order.total)} · contatto {order.email}
           </p>
         </>
       ) : (
