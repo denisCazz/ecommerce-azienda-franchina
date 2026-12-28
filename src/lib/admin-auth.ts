@@ -1,4 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "crypto";
+import { segretoCodice } from "@/lib/codice";
 
 export type Ruolo = "admin" | "operatore";
 
@@ -27,11 +28,11 @@ function uguali(a: string, b: string) {
   return timingSafeEqual(digest(a), digest(b));
 }
 
-// La password entra nella firma: cambiandola si chiudono le sessioni aperte.
+// La password entra nella firma (per l'admin anche ADMIN_TOTP): cambiandola si chiudono le sessioni aperte.
 function firma(payload: string, ruolo: Ruolo) {
   const password = account().find((a) => a.ruolo === ruolo)?.password;
   if (!process.env.ADMIN_SECRET || !password) return null;
-  return createHmac("sha256", process.env.ADMIN_SECRET).update(`${payload}|${password}`).digest("hex");
+  return createHmac("sha256", process.env.ADMIN_SECRET).update(`${payload}|${password}${ruolo === "admin" ? segretoCodice() : ""}`).digest("hex");
 }
 
 export function checkCredentials(utente: string, password: string): Ruolo | null {

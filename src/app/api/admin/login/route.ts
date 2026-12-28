@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { accessoConfigurato, checkCredentials, createSessionToken, sessionCookie } from "@/lib/admin-auth";
+import { erroreCodice, segretoCodice } from "@/lib/codice";
 
 const MAX_TENTATIVI = 8;
 const FINESTRA_MS = 10 * 60_000;
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Troppi tentativi: riprova tra qualche minuto" }, { status: 429 });
   }
 
-  const body = (await request.json().catch(() => null)) as { username?: unknown; password?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { username?: unknown; password?: unknown; codice?: unknown } | null;
   if (typeof body?.username !== "string" || typeof body.password !== "string" || !body.password) {
     return NextResponse.json({ error: "Credenziali mancanti" }, { status: 400 });
   }
@@ -32,6 +33,11 @@ export async function POST(request: Request) {
   }
 
   falliti.delete(ip);
+  // Password giusta: all'admin la pagina chiede il codice del telefono e rimanda tutto insieme.
+  if (ruolo === "admin" && segretoCodice()) {
+    const errore = body.codice ? erroreCodice(String(body.codice)) : "";
+    if (errore !== null) return NextResponse.json({ error: errore, codice: true }, { status: 401 });
+  }
   const response = NextResponse.json({ ok: true });
   response.cookies.set(sessionCookie(createSessionToken(ruolo)));
   return response;
